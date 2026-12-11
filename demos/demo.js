@@ -47,8 +47,8 @@ const Demo = (function () {
         header.className = "site-header";
         header.innerHTML =
             '<div class="header-inner">' +
-                '<a class="logo" href="../../index.html"><span class="logo__bracket">&lt;</span>Just Dou<span class="logo__bracket">/&gt;</span></a>' +
-                '<nav><ul><li><a href="../../index.html#projects" data-demo-i18n="back"></a></li></ul></nav>' +
+                '<a class="logo" href="../../"><span class="logo__bracket">&lt;</span>Just Dou<span class="logo__bracket">/&gt;</span></a>' +
+                '<nav><ul><li><a href="../../#projects" data-demo-i18n="back"></a></li></ul></nav>' +
                 '<div class="controls">' +
                     '<div class="lang-switch" role="group" data-demo-aria="lang">' +
                         LANGS.map((l) => '<button type="button" data-lang="' + l + '">' + l.toUpperCase() + "</button>").join("") +
