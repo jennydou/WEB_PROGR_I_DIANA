@@ -1,0 +1,133 @@
+/* Shared styles for demo projects (on top of ../../style.css) */
+.demo {
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.demo h1 {
+    color: var(--accent);
+}
+
+.demo__intro {
+    margin: 0 0 20px;
+    color: var(--muted);
+}
+
+.row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.row > input,
+.row > select {
+    flex: 1 1 140px;
+}
+
+form.row {
+    max-width: none;
+}
+
+form.row button,
+.demo .btn-plain {
+    margin-top: 0;
+}
+
+.btn-plain {
+    padding: 12px 22px;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--on-accent);
+    background-color: var(--accent);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.15s;
+}
+
+.btn-plain:hover {
+    background-color: var(--accent-dark);
+    transform: translateY(-2px);
+}
+
+.btn-plain--ghost {
+    color: var(--accent);
+    background: transparent;
+    border: 2px solid var(--accent);
+}
+
+.btn-plain--ghost:hover {
+    color: var(--on-accent);
+}
+
+.link-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--accent);
+    font: inherit;
+    cursor: pointer;
+}
+
+.link-btn:hover {
+    text-decoration: underline;
+}
+
+.error {
+    color: var(--red-text);
+    margin: 8px 0 0;
+    min-height: 1.4em;
+}
+
+.list {
+    list-style: none;
+    padding: 0;
+    margin: 16px 0 0;
+    display: grid;
+    gap: 8px;
+}
+
+.item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-alt);
+}
+
+.item > span:first-of-type {
+    flex: 1;
+    word-break: break-word;
+}
+
+.del {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 1.1rem;
+    cursor: pointer;
+}
+
+.del:hover {
+    color: var(--red-text);
+}
+
+.foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+    color: var(--muted);
+    flex-wrap: wrap;
+}
+
+.empty {
+    color: var(--muted);
+    text-align: center;
+    padding: 18px 0;
+    margin: 0;
+}

@@ -58,21 +58,19 @@ const translations = {
         "langs.native": "Native — bilingual",
 
         "projects.title": "Projects",
-        "projects.intro": "Things I have built. My code lives on GitHub — new projects are on the way.",
-        "projects.viewCode": "View on GitHub →",
-        "projects.openDemo": "Open live demo →",
-        "projects.inProgress": "In progress",
-        "projects.live": "Live",
-        "projects.soon": "Coming soon",
-        "projects.portfolioTitle": "Portfolio website",
-        "projects.portfolioText": "This site: a responsive single-page portfolio with three languages (EN / LV / RU), light and dark themes saved in the browser, and a working contact form that sends messages straight to my email.",
+        "projects.intro": "Small apps built into this site — open any of them and try it right in the browser.",
         "projects.todoTitle": "To-Do App",
-        "projects.todoText": "A small task list built with plain JavaScript and the DOM: add tasks (button or Enter), mark them as done, delete one task or all finished ones, live task counter. Empty input is not accepted.",
-        "projects.weatherTitle": "Weather App",
-        "projects.weatherText": "A weather app that loads live data from a public API and shows a forecast for any city.",
+        "projects.todoText": "A task list on plain JavaScript and the DOM: add tasks (button or Enter), mark them as done, delete one or all finished ones, live counter. Empty input is not accepted.",
         "projects.expenseTitle": "Expense Tracker",
-        "projects.expenseText": "A simple tracker for daily expenses with categories, totals and data saved in the browser.",
-        "projects.allCode": "All my code on GitHub →",
+        "projects.expenseText": "Daily spending tracker with categories, a total, a breakdown chart by category and data saved in the browser.",
+        "projects.weatherTitle": "Weather App",
+        "projects.weatherText": "Live weather and a 7-day forecast for any city, loaded from the public Open-Meteo API.",
+        "projects.pomodoroTitle": "Pomodoro Timer",
+        "projects.pomodoroText": "Focus timer with work sessions, short and long breaks, an animated progress ring, a sound signal and a daily session counter.",
+        "projects.memoryTitle": "Memory Game",
+        "projects.memoryText": "Find all 8 pairs of cards: 3D flip animation, move counter, timer and a saved best score.",
+        "projects.openDemo": "Open live demo →",
+        "projects.live": "Live",
 
         "contact.title": "Contact",
         "contact.intro": "Have a project, a question or a job offer? Send me a message — I usually reply within a day.",
@@ -150,21 +148,19 @@ const translations = {
         "langs.native": "Dzimtā — bilingvāli",
 
         "projects.title": "Projekti",
-        "projects.intro": "Lietas, ko esmu izveidojis. Mans kods ir GitHub — jauni projekti jau top.",
-        "projects.viewCode": "Skatīt GitHub →",
-        "projects.openDemo": "Atvērt demo →",
-        "projects.inProgress": "Izstrādē",
-        "projects.live": "Gatavs",
-        "projects.soon": "Drīzumā",
-        "projects.portfolioTitle": "Portfolio mājaslapa",
-        "projects.portfolioText": "Šī lapa: adaptīvs vienas lapas portfolio trīs valodās (EN / LV / RU), ar gaišo un tumšo tēmu, kas tiek saglabāta pārlūkā, un strādājošu kontaktformu, kas sūta ziņas tieši uz manu e-pastu.",
+        "projects.intro": "Nelielas lietotnes, kas iebūvētas šajā lapā — atver jebkuru un izmēģini tieši pārlūkā.",
         "projects.todoTitle": "Uzdevumu saraksts",
-        "projects.todoText": "Neliels uzdevumu saraksts ar tīru JavaScript un DOM: pievieno uzdevumus (ar pogu vai Enter), atzīmē kā izpildītus, dzēs vienu vai visus izpildītos, dzīvs uzdevumu skaitītājs. Tukša ievade netiek pieņemta.",
-        "projects.weatherTitle": "Laikapstākļu lietotne",
-        "projects.weatherText": "Lietotne, kas ielādē reāllaika datus no publiska API un rāda laika prognozi jebkurai pilsētai.",
+        "projects.todoText": "Uzdevumu saraksts ar tīru JavaScript un DOM: pievieno uzdevumus (ar pogu vai Enter), atzīmē kā izpildītus, dzēs vienu vai visus izpildītos, dzīvs skaitītājs. Tukša ievade netiek pieņemta.",
         "projects.expenseTitle": "Izdevumu uzskaite",
-        "projects.expenseText": "Vienkārša ikdienas izdevumu uzskaite ar kategorijām, kopsummām un datiem, kas saglabāti pārlūkā.",
-        "projects.allCode": "Viss mans kods GitHub →",
+        "projects.expenseText": "Ikdienas tēriņu uzskaite ar kategorijām, kopsummu, sadalījumu pa kategorijām un datiem, kas saglabāti pārlūkā.",
+        "projects.weatherTitle": "Laikapstākļu lietotne",
+        "projects.weatherText": "Pašreizējie laikapstākļi un 7 dienu prognoze jebkurai pilsētai no publiskā Open-Meteo API.",
+        "projects.pomodoroTitle": "Pomodoro taimeris",
+        "projects.pomodoroText": "Fokusa taimeris ar darba sesijām, īsiem un gariem pārtraukumiem, animētu progresa apli, skaņas signālu un dienas sesiju skaitītāju.",
+        "projects.memoryTitle": "Atmiņas spēle",
+        "projects.memoryText": "Atrodi visus 8 kāršu pārus: 3D apgriešanas animācija, gājienu skaitītājs, taimeris un saglabāts labākais rezultāts.",
+        "projects.openDemo": "Atvērt demo →",
+        "projects.live": "Gatavs",
 
         "contact.title": "Kontakti",
         "contact.intro": "Ir projekts, jautājums vai darba piedāvājums? Uzraksti man — parasti atbildu dienas laikā.",
@@ -242,21 +238,19 @@ const translations = {
         "langs.native": "Родной — билингв",
 
         "projects.title": "Проекты",
-        "projects.intro": "То, что я уже сделал. Мой код — на GitHub, новые проекты уже в работе.",
-        "projects.viewCode": "Смотреть на GitHub →",
-        "projects.openDemo": "Открыть демо →",
-        "projects.inProgress": "В разработке",
-        "projects.live": "Готово",
-        "projects.soon": "Скоро",
-        "projects.portfolioTitle": "Сайт-портфолио",
-        "projects.portfolioText": "Этот сайт: адаптивное одностраничное портфолио на трёх языках (EN / LV / RU), со светлой и тёмной темой, которая сохраняется в браузере, и рабочей формой обратной связи, отправляющей сообщения прямо мне на почту.",
+        "projects.intro": "Небольшие приложения, встроенные прямо в сайт — открой любое и попробуй в браузере.",
         "projects.todoTitle": "Список задач",
-        "projects.todoText": "Небольшой список задач на чистом JavaScript и DOM: добавление задач (кнопкой или Enter), отметка о выполнении, удаление одной задачи или всех выполненных, живой счётчик. Пустой ввод не принимается.",
-        "projects.weatherTitle": "Приложение погоды",
-        "projects.weatherText": "Приложение, которое загружает актуальные данные из публичного API и показывает прогноз погоды для любого города.",
+        "projects.todoText": "Список задач на чистом JavaScript и DOM: добавление (кнопкой или Enter), отметка о выполнении, удаление одной или всех выполненных, живой счётчик. Пустой ввод не принимается.",
         "projects.expenseTitle": "Учёт расходов",
-        "projects.expenseText": "Простой учёт ежедневных расходов с категориями, итогами и сохранением данных в браузере.",
-        "projects.allCode": "Весь мой код на GitHub →",
+        "projects.expenseText": "Учёт ежедневных трат с категориями, итоговой суммой, разбивкой по категориям и сохранением данных в браузере.",
+        "projects.weatherTitle": "Приложение погоды",
+        "projects.weatherText": "Текущая погода и прогноз на 7 дней для любого города из публичного API Open-Meteo.",
+        "projects.pomodoroTitle": "Pomodoro-таймер",
+        "projects.pomodoroText": "Таймер для фокуса: рабочие сессии, короткие и длинные перерывы, анимированное кольцо прогресса, звуковой сигнал и счётчик сессий за день.",
+        "projects.memoryTitle": "Игра «Найди пару»",
+        "projects.memoryText": "Найди все 8 пар карточек: 3D-переворот, счётчик ходов, таймер и сохранённый рекорд.",
+        "projects.openDemo": "Открыть демо →",
+        "projects.live": "Готово",
 
         "contact.title": "Контакты",
         "contact.intro": "Есть проект, вопрос или предложение о работе? Напишите мне — обычно отвечаю в течение дня.",
@@ -361,6 +355,17 @@ function initContactForm() {
     const status = form.querySelector(".form-status");
     const button = form.querySelector('button[type="submit"]');
 
+    // Where FormSubmit redirects after a normal (non-AJAX) submit
+    const pageUrl = window.location.href.split("#")[0].split("?")[0];
+    const next = form.querySelector('input[name="_next"]');
+    if (next) next.value = pageUrl + "?sent=1#contact";
+
+    if (new URLSearchParams(window.location.search).get("sent") === "1") {
+        status.className = "form-status form-status--ok";
+        status.textContent = t("contact.ok");
+        history.replaceState(null, "", pageUrl + "#contact");
+    }
+
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
         if (!form.checkValidity()) {
@@ -392,8 +397,13 @@ function initContactForm() {
             status.classList.add("form-status--ok");
             status.textContent = t("contact.ok");
         } catch (err) {
+            // AJAX failed (e.g. form not activated yet, network/CORS issue):
+            // fall back to a normal form submit so FormSubmit can show its own page
+            // (activation notice / captcha) and then redirect back here.
             status.classList.add("form-status--error");
             status.textContent = t("contact.error");
+            HTMLFormElement.prototype.submit.call(form);
+            return;
         } finally {
             button.disabled = false;
             button.textContent = t("contact.send");
