@@ -58,6 +58,10 @@ const translations = {
         "langs.native": "Native — bilingual",
 
         "projects.title": "Projects",
+        "projects.kanbanTitle": "Kanban Board",
+        "projects.kanbanText": "Task board with three columns, drag & drop between them (plus arrow buttons for touch screens), priorities, per-column counters and state saved in the browser.",
+        "projects.markdownTitle": "Markdown Editor",
+        "projects.markdownText": "Split-screen editor with live preview. The Markdown parser is written from scratch with XSS-safe output; formatting toolbar, autosave, word count, .md download and HTML copy.",
         "projects.intro": "Small apps built into this site — open any of them and try it right in the browser.",
         "projects.todoTitle": "To-Do App",
         "projects.todoText": "A task list on plain JavaScript and the DOM: add tasks (button or Enter), mark them as done, delete one or all finished ones, live counter. Empty input is not accepted.",
@@ -148,6 +152,10 @@ const translations = {
         "langs.native": "Dzimtā — bilingvāli",
 
         "projects.title": "Projekti",
+        "projects.kanbanTitle": "Kanban dēlis",
+        "projects.kanbanText": "Uzdevumu dēlis ar trim kolonnām, vilkšanu starp tām (un bultiņu pogām skārienekrāniem), prioritātēm, skaitītājiem un stāvokli, kas saglabāts pārlūkā.",
+        "projects.markdownTitle": "Markdown redaktors",
+        "projects.markdownText": "Redaktors ar dalītu ekrānu un tiešo priekšskatījumu. Markdown parsētājs uzrakstīts no nulles ar drošu (XSS) izvadi; formatēšanas rīkjosla, automātiska saglabāšana, vārdu skaits, .md lejupielāde un HTML kopēšana.",
         "projects.intro": "Nelielas lietotnes, kas iebūvētas šajā lapā — atver jebkuru un izmēģini tieši pārlūkā.",
         "projects.todoTitle": "Uzdevumu saraksts",
         "projects.todoText": "Uzdevumu saraksts ar tīru JavaScript un DOM: pievieno uzdevumus (ar pogu vai Enter), atzīmē kā izpildītus, dzēs vienu vai visus izpildītos, dzīvs skaitītājs. Tukša ievade netiek pieņemta.",
@@ -238,6 +246,10 @@ const translations = {
         "langs.native": "Родной — билингв",
 
         "projects.title": "Проекты",
+        "projects.kanbanTitle": "Kanban-доска",
+        "projects.kanbanText": "Доска задач с тремя колонками, перетаскиванием между ними (и кнопками-стрелками для сенсорных экранов), приоритетами, счётчиками и сохранением состояния в браузере.",
+        "projects.markdownTitle": "Markdown-редактор",
+        "projects.markdownText": "Редактор с разделённым экраном и живым превью. Markdown-парсер написан с нуля и защищён от XSS; панель форматирования, автосохранение, подсчёт слов, скачивание .md и копирование HTML.",
         "projects.intro": "Небольшие приложения, встроенные прямо в сайт — открой любое и попробуй в браузере.",
         "projects.todoTitle": "Список задач",
         "projects.todoText": "Список задач на чистом JavaScript и DOM: добавление (кнопкой или Enter), отметка о выполнении, удаление одной или всех выполненных, живой счётчик. Пустой ввод не принимается.",
