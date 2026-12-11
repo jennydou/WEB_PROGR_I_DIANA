@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kanban — Just Dou</title>
+    <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"))}catch(e){}</script>
+    <link rel="stylesheet" href="../../style.css">
+    <link rel="stylesheet" href="../demo.css">
+    <style>
+        main { max-width: 1100px; }
+        .demo { max-width: none; }
+        .board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+        .col { display: flex; flex-direction: column; min-height: 260px; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-alt); transition: border-color 0.15s, background-color 0.15s; }
+        .col.over { border-color: var(--accent); background: var(--accent-soft); }
+        .col__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 700; color: var(--heading); }
+        .col__count { min-width: 26px; padding: 1px 8px; font-family: var(--mono); font-size: 0.8rem; text-align: center; border-radius: 999px; background: var(--level-bg); color: var(--level-text); }
+        .col__list { flex: 1; display: grid; align-content: start; gap: 8px; list-style: none; margin: 0; padding: 0; }
+        .task { padding: 10px 12px; border: 1px solid var(--border); border-left: 4px solid var(--prio, var(--accent)); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); cursor: grab; }
+        .task.dragging { opacity: 0.45; }
+        .task[data-prio="high"] { --prio: #e5534b; }
+        .task[data-prio="medium"] { --prio: #d4a72c; }
+        .task[data-prio="low"] { --prio: var(--green); }
+        .task__title { margin: 0 0 8px; color: var(--text); word-break: break-word; line-height: 1.4; }
+        .task__meta { display: flex; align-items: center; gap: 6px; }
+        .task__prio { margin-right: auto; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+        .task__btn { width: 28px; height: 28px; padding: 0; font-size: 0.9rem; color: var(--muted); background: none; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+        .task__btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+        .task__btn:disabled { opacity: 0.35; cursor: default; }
+        .task__btn--del:hover:not(:disabled) { color: var(--red-text); border-color: var(--red-text); }
+        .col__empty { margin: 6px 0 0; padding: 18px 8px; font-size: 0.85rem; text-align: center; color: var(--muted); border: 2px dashed var(--border); border-radius: 10px; }
+        @media (max-width: 760px) { .board { grid-template-columns: 1fr; } .col { min-height: 0; } }
+    </style>
+</head>
+<body>
+    <main>
+        <section class="demo">
+            <h1 data-i18n="title">Kanban board</h1>
+            <p class="demo__intro" data-i18n="intro">Plan work in three columns. Drag cards between columns or use the arrow buttons. The board is saved in your browser.</p>
+
+            <form class="row" id="k-form" novalidate>
+                <label for="k-title" class="visually-hidden" data-i18n="task">Task</label>
+                <input type="text" id="k-title" data-i18n-placeholder="taskPh" autocomplete="off" maxlength="120">
+                <label for="k-prio" class="visually-hidden" data-i18n="priority">Priority</label>
+                <select id="k-prio"></select>
+                <button type="submit" data-i18n="add">Add</button>
+            </form>
+            <p class="error" id="k-error" role="alert"></p>
+
+            <div class="board" id="board"></div>
+        </section>
+    </main>
+
+    <script src="../demo.js"></script>
+    <script>
+        "use strict";
+        const COLS = ["todo", "doing", "done"];
+        const PRIOS = ["high", "medium", "low"];
+        const I18N = {
+            en: { title: "Kanban board", intro: "Plan work in three columns. Drag cards between columns or use the arrow buttons. The board is saved in your browser.", task: "Task", taskPh: "New task, e.g. “Write README”", priority: "Priority", add: "Add", todo: "To do", doing: "In progress", done: "Done", high: "High", medium: "Medium", low: "Low", empty: "Drop cards here", errEmpty: "Please enter a task title.", left: "Move left", right: "Move right", del: "Delete" },
+            lv: { title: "Kanban dēlis", intro: "Plāno darbu trīs kolonnās. Velc kārtis starp kolonnām vai izmanto bultiņu pogas. Dēlis tiek saglabāts pārlūkā.", task: "Uzdevums", taskPh: "Jauns uzdevums, piem. “Uzrakstīt README”", priority: "Prioritāte", add: "Pievienot", todo: "Jāizdara", doing: "Procesā", done: "Pabeigts", high: "Augsta", medium: "Vidēja", low: "Zema", empty: "Ievelc kārtis šeit", errEmpty: "Lūdzu, ievadi uzdevuma nosaukumu.", left: "Pārvietot pa kreisi", right: "Pārvietot pa labi", del: "Dzēst" },
+            ru: { title: "Kanban-доска", intro: "Планируй работу в трёх колонках. Перетаскивай карточки между колонками или используй стрелки. Доска сохраняется в браузере.", task: "Задача", taskPh: "Новая задача, например «Написать README»", priority: "Приоритет", add: "Добавить", todo: "Сделать", doing: "В работе", done: "Готово", high: "Высокий", medium: "Средний", low: "Низкий", empty: "Перетащи карточки сюда", errEmpty: "Введи название задачи.", left: "Переместить влево", right: "Переместить вправо", del: "Удалить" }
+        };
+
+        const board = document.getElementById("board");
+        const form = document.getElementById("k-form");
+        const titleInput = document.getElementById("k-title");
+        const prioSelect = document.getElementById("k-prio");
+        const error = document.getElementById("k-error");
+
+        let tasks = Demo.load("kanban-tasks", null);
+        if (!Array.isArray(tasks)) {
+            tasks = [
+                { id: 1, title: "Set up project structure", prio: "medium", col: "done" },
+                { id: 2, title: "Build responsive layout", prio: "high", col: "doing" },
+                { id: 3, title: "Add dark theme", prio: "low", col: "todo" },
+                { id: 4, title: "Write tests", prio: "medium", col: "todo" }
+            ];
+        }
+        let dragId = null;
+
+        const t = Demo.init(I18N, () => { error.textContent = ""; render(); });
+
+        function save() { Demo.save("kanban-tasks", tasks); render(); }
+
+        function move(id, dir) {
+            const task = tasks.find((x) => x.id === id);
+            const i = COLS.indexOf(task.col) + dir;
+            if (i < 0 || i >= COLS.length) return;
+            task.col = COLS[i];
+            // move to the end of the target column
+            tasks = tasks.filter((x) => x.id !== id).concat(task);
+            save();
+        }
+
+        function button(cls, text, label, onClick, disabled) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "task__btn " + cls;
+            b.textContent = text;
+            b.setAttribute("aria-label", label);
+            b.title = label;
+            b.disabled = !!disabled;
+            b.addEventListener("click", onClick);
+            return b;
+        }
+
+        function renderSelect() {
+            const current = prioSelect.value || "medium";
+            prioSelect.innerHTML = "";
+            PRIOS.forEach((p) => {
+                const o = document.createElement("option");
+                o.value = p;
+                o.textContent = t("priority") + ": " + t(p);
+                prioSelect.append(o);
+            });
+            prioSelect.value = current;
+        }
+
+        function render() {
+            renderSelect();
+            board.innerHTML = "";
+            COLS.forEach((col, ci) => {
+                const items = tasks.filter((x) => x.col === col);
+                const box = document.createElement("div");
+                box.className = "col";
+                box.dataset.col = col;
+
+                const head = document.createElement("div");
+                head.className = "col__head";
+                const name = document.createElement("span");
+                name.textContent = t(col);
+                const count = document.createElement("span");
+                count.className = "col__count";
+                count.textContent = items.length;
+                head.append(name, count);
+
+                const list = document.createElement("ul");
+                list.className = "col__list";
+                list.setAttribute("aria-label", t(col));
+
+                items.forEach((task) => {
+                    const li = document.createElement("li");
+                    li.className = "task";
+                    li.draggable = true;
+                    li.dataset.prio = task.prio;
+                    const p = document.createElement("p");
+                    p.className = "task__title";
+                    p.textContent = task.title;
+                    const meta = document.createElement("div");
+                    meta.className = "task__meta";
+                    const prio = document.createElement("span");
+                    prio.className = "task__prio";
+                    prio.textContent = t(task.prio);
+                    meta.append(
+                        prio,
+                        button("", "←", t("left"), () => move(task.id, -1), ci === 0),
+                        button("", "→", t("right"), () => move(task.id, 1), ci === COLS.length - 1),
+                        button("task__btn--del", "✕", t("del"), () => { tasks = tasks.filter((x) => x.id !== task.id); save(); })
+                    );
+                    li.append(p, meta);
+                    li.addEventListener("dragstart", (e) => {
+                        dragId = task.id;
+                        li.classList.add("dragging");
+                        e.dataTransfer.effectAllowed = "move";
+                        e.dataTransfer.setData("text/plain", String(task.id));
+                    });
+                    li.addEventListener("dragend", () => { dragId = null; li.classList.remove("dragging"); });
+                    list.append(li);
+                });
+
+                if (!items.length) {
+                    const empty = document.createElement("p");
+                    empty.className = "col__empty";
+                    empty.textContent = t("empty");
+                    list.append(empty);
+                }
+
+                box.addEventListener("dragover", (e) => { e.preventDefault(); box.classList.add("over"); });
+                box.addEventListener("dragleave", (e) => { if (!box.contains(e.relatedTarget)) box.classList.remove("over"); });
+                box.addEventListener("drop", (e) => {
+                    e.preventDefault();
+                    box.classList.remove("over");
+                    const id = dragId ?? Number(e.dataTransfer.getData("text/plain"));
+                    const task = tasks.find((x) => x.id === id);
+                    if (!task) return;
+                    task.col = col;
+                    tasks = tasks.filter((x) => x.id !== id).concat(task);
+                    save();
+                });
+
+                box.append(head, list);
+                board.append(box);
+            });
+        }
+
+        form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const title = titleInput.value.trim();
+            if (!title) { error.textContent = t("errEmpty"); titleInput.focus(); return; }
+            error.textContent = "";
+            tasks.push({ id: Date.now(), title, prio: prioSelect.value, col: "todo" });
+            titleInput.value = "";
+            save();
+        });
+
+        render();
+    </script>
+</body>
+</html>

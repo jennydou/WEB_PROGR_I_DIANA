@@ -995,7 +995,18 @@ footer .mono {
     place-content: center;
     width: 46px;
     height: 46px;
-    font-size: 1.6rem;
     border-radius: 12px;
-    background-color: rgba(255, 255, 255, 0.08);
+    color: #6ea8fe;
+    background-color: rgba(110, 168, 254, 0.1);
+    border: 1px solid rgba(110, 168, 254, 0.25);
+}
+
+.project__icon svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }

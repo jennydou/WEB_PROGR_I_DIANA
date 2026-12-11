@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Markdown editor — Just Dou</title>
+    <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"))}catch(e){}</script>
+    <link rel="stylesheet" href="../../style.css">
+    <link rel="stylesheet" href="../demo.css">
+    <style>
+        main { max-width: 1100px; }
+        .demo { max-width: none; }
+        .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+        .tool { min-width: 36px; height: 34px; padding: 0 10px; font: inherit; font-size: 0.9rem; font-weight: 600; color: var(--text); background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+        .tool:hover { color: var(--accent); border-color: var(--accent); }
+        .toolbar__sep { flex: 1; }
+        .panes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .pane__label { display: block; margin: 0 0 6px; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+        #md { width: 100%; height: 460px; font-family: var(--mono); font-size: 0.9rem; line-height: 1.6; resize: vertical; }
+        .preview { height: 460px; overflow: auto; padding: 4px 18px; border: 2px solid var(--border); border-radius: 10px; background: var(--surface); }
+        .preview h1, .preview h2, .preview h3 { margin: 18px 0 8px; color: var(--heading); }
+        .preview h1 { font-size: 1.7rem; }
+        .preview h2 { font-size: 1.35rem; padding-bottom: 4px; border-bottom: 1px solid var(--border); }
+        .preview code { padding: 1px 5px; font-family: var(--mono); font-size: 0.88em; border-radius: 5px; background: var(--level-bg); }
+        .preview pre { padding: 12px 14px; overflow-x: auto; border-radius: 10px; background: var(--dark); }
+        .preview pre code { padding: 0; color: #d6deeb; background: none; }
+        .preview blockquote { margin: 12px 0; padding: 4px 14px; color: var(--muted); border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; }
+        .preview hr { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+        .preview li { margin: 3px 0; }
+        .stats { margin-top: 10px; font-size: 0.85rem; color: var(--muted); }
+        .tabs { display: none; gap: 6px; margin-bottom: 10px; }
+        .tabs button { flex: 1; }
+        .tabs button[aria-pressed="true"] { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+        @media (max-width: 760px) {
+            .panes { grid-template-columns: 1fr; }
+            .tabs { display: flex; }
+            .panes[data-view="edit"] .pane--preview, .panes[data-view="preview"] .pane--edit { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <section class="demo">
+            <h1 data-i18n="title">Markdown editor</h1>
+            <p class="demo__intro" data-i18n="intro">Write Markdown on the left and see the result live on the right. The parser is written from scratch; the text is autosaved.</p>
+
+            <div class="toolbar" role="toolbar" data-i18n-aria="toolbar">
+                <button type="button" class="tool" data-wrap="**" data-i18n-aria="bold"><b>B</b></button>
+                <button type="button" class="tool" data-wrap="*" data-i18n-aria="italic"><i>I</i></button>
+                <button type="button" class="tool" data-wrap="`" data-i18n-aria="code">&lt;/&gt;</button>
+                <button type="button" class="tool" data-prefix="## " data-i18n-aria="heading">H</button>
+                <button type="button" class="tool" data-prefix="- " data-i18n-aria="list">•—</button>
+                <button type="button" class="tool" data-prefix="> " data-i18n-aria="quote">“ ”</button>
+                <button type="button" class="tool" id="link" data-i18n-aria="link">URL</button>
+                <span class="toolbar__sep"></span>
+                <button type="button" class="tool" id="download" data-i18n="download">Download .md</button>
+                <button type="button" class="tool" id="copy" data-i18n="copy">Copy HTML</button>
+            </div>
+
+            <div class="tabs">
+                <button type="button" class="tool" data-view="edit" aria-pressed="true" data-i18n="editor">Editor</button>
+                <button type="button" class="tool" data-view="preview" aria-pressed="false" data-i18n="preview">Preview</button>
+            </div>
+
+            <div class="panes" id="panes" data-view="edit">
+                <div class="pane--edit">
+                    <label class="pane__label" for="md" data-i18n="editor">Editor</label>
+                    <textarea id="md" spellcheck="false"></textarea>
+                </div>
+                <div class="pane--preview">
+                    <span class="pane__label" data-i18n="preview">Preview</span>
+                    <div class="preview" id="preview" aria-live="off"></div>
+                </div>
+            </div>
+            <p class="stats" id="stats"></p>
+        </section>
+    </main>
+
+    <script src="../demo.js"></script>
+    <script>
+        "use strict";
+        const I18N = {
+            en: { title: "Markdown editor", intro: "Write Markdown on the left and see the result live on the right. The parser is written from scratch; the text is autosaved.", toolbar: "Formatting", bold: "Bold", italic: "Italic", code: "Inline code", heading: "Heading", list: "List", quote: "Quote", link: "Link", download: "Download .md", copy: "Copy HTML", copied: "Copied!", editor: "Editor", preview: "Preview", words: "Words", chars: "Characters", lines: "Lines", saved: "Saved", linkText: "link text" },
+            lv: { title: "Markdown redaktors", intro: "Raksti Markdown kreisajā pusē un uzreiz redzi rezultātu labajā. Parsētājs uzrakstīts no nulles; teksts tiek saglabāts automātiski.", toolbar: "Formatēšana", bold: "Treknraksts", italic: "Slīpraksts", code: "Kods", heading: "Virsraksts", list: "Saraksts", quote: "Citāts", link: "Saite", download: "Lejupielādēt .md", copy: "Kopēt HTML", copied: "Nokopēts!", editor: "Redaktors", preview: "Priekšskatījums", words: "Vārdi", chars: "Rakstzīmes", lines: "Rindas", saved: "Saglabāts", linkText: "saites teksts" },
+            ru: { title: "Markdown-редактор", intro: "Пиши Markdown слева и сразу видишь результат справа. Парсер написан с нуля, текст сохраняется автоматически.", toolbar: "Форматирование", bold: "Жирный", italic: "Курсив", code: "Код", heading: "Заголовок", list: "Список", quote: "Цитата", link: "Ссылка", download: "Скачать .md", copy: "Копировать HTML", copied: "Скопировано!", editor: "Редактор", preview: "Превью", words: "Слов", chars: "Символов", lines: "Строк", saved: "Сохранено", linkText: "текст ссылки" }
+        };
+        const SAMPLE =
+`# Hello, Markdown
+
+This editor turns **Markdown** into HTML *as you type*.
+
+## Features
+
+- Headings, **bold**, *italic* and \`inline code\`
+- Lists (ordered and unordered)
+- [Links](https://www.markdownguide.org)
+- Quotes and code blocks
+
+> Good design is the one you don’t notice — it just works.
+
+1. Write text
+2. Check the preview
+3. Download as .md
+
+\`\`\`js
+function greet(name) {
+  return \`Hello, \${name}!\`;
+}
+\`\`\`
+
+---
+
+Made with plain JavaScript — no libraries.`;
+
+        const area = document.getElementById("md");
+        const preview = document.getElementById("preview");
+        const stats = document.getElementById("stats");
+
+        const t = Demo.init(I18N, () => update(false));
+
+        /* ---------- Mini Markdown parser ---------- */
+        function escapeHtml(s) {
+            return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        function safeUrl(url) {
+            return /^(https?:|mailto:|#|\/|\.)/i.test(url) ? url : "#";
+        }
+
+        function inline(text) {
+            const codes = [];
+            let s = escapeHtml(text).replace(/`([^`]+)`/g, (m, c) => { codes.push(c); return "\u0000" + (codes.length - 1) + "\u0000"; });
+            s = s
+                .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, label, url) => '<a href="' + safeUrl(url) + '" target="_blank" rel="noopener noreferrer">' + label + "</a>")
+                .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+                .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>")
+                .replace(/~~([^~]+)~~/g, "<del>$1</del>");
+            return s.replace(/\u0000(\d+)\u0000/g, (m, i) => "<code>" + codes[i] + "</code>");
+        }
+
+        function parse(src) {
+            const lines = src.replace(/\r\n?/g, "\n").split("\n");
+            const out = [];
+            let i = 0;
+            while (i < lines.length) {
+                const line = lines[i];
+
+                if (/^```/.test(line)) {                       // code block
+                    const buf = [];
+                    i++;
+                    while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
+                    i++;
+                    out.push("<pre><code>" + escapeHtml(buf.join("\n")) + "</code></pre>");
+                    continue;
+                }
+                const h = line.match(/^(#{1,6})\s+(.*)$/);      // heading
+                if (h) { out.push("<h" + h[1].length + ">" + inline(h[2]) + "</h" + h[1].length + ">"); i++; continue; }
+
+                if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) { out.push("<hr>"); i++; continue; }
+
+                if (/^>\s?/.test(line)) {                       // quote
+                    const buf = [];
+                    while (i < lines.length && /^>\s?/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/, ""));
+                    out.push("<blockquote>" + parse(buf.join("\n")) + "</blockquote>");
+                    continue;
+                }
+                if (/^\s*[-*+]\s+/.test(line) || /^\s*\d+[.)]\s+/.test(line)) {  // lists
+                    const ordered = /^\s*\d/.test(line);
+                    const re = ordered ? /^\s*\d+[.)]\s+/ : /^\s*[-*+]\s+/;
+                    const items = [];
+                    while (i < lines.length && re.test(lines[i])) items.push("<li>" + inline(lines[i++].replace(re, "")) + "</li>");
+                    out.push((ordered ? "<ol>" : "<ul>") + items.join("") + (ordered ? "</ol>" : "</ul>"));
+                    continue;
+                }
+                if (!line.trim()) { i++; continue; }
+
+                const buf = [];                                 // paragraph
+                while (i < lines.length && lines[i].trim() && !/^(#{1,6}\s|```|>|\s*[-*+]\s|\s*\d+[.)]\s)/.test(lines[i])) buf.push(lines[i++]);
+                if (!buf.length) buf.push(lines[i++]);
+                out.push("<p>" + buf.map(inline).join("<br>") + "</p>");
+            }
+            return out.join("\n");
+        }
+
+        /* ---------- UI ---------- */
+        let saveTimer = null;
+
+        function update(persist = true) {
+            const text = area.value;
+            preview.innerHTML = parse(text);
+            const words = (text.trim().match(/\S+/g) || []).length;
+            stats.textContent = t("words") + ": " + words + " · " + t("chars") + ": " + text.length + " · " + t("lines") + ": " + text.split("\n").length;
+            if (persist) {
+                clearTimeout(saveTimer);
+                saveTimer = setTimeout(() => {
+                    Demo.save("markdown-text", text);
+                    stats.textContent += " · " + t("saved") + " ✓";
+                }, 400);
+            }
+        }
+
+        function replaceSelection(before, after, placeholder) {
+            const { selectionStart: s, selectionEnd: e, value } = area;
+            const selected = value.slice(s, e) || placeholder;
+            area.setRangeText(before + selected + after, s, e, "end");
+            area.setSelectionRange(s + before.length, s + before.length + selected.length);
+            area.focus();
+            update();
+        }
+
+        function prefixLines(prefix) {
+            const { selectionStart: s, selectionEnd: e, value } = area;
+            const start = value.lastIndexOf("\n", s - 1) + 1;
+            const block = value.slice(start, e).split("\n").map((l) => prefix + l).join("\n");
+            area.setRangeText(block, start, e, "end");
+            area.focus();
+            update();
+        }
+
+        document.querySelectorAll("[data-wrap]").forEach((b) => b.addEventListener("click", () => replaceSelection(b.dataset.wrap, b.dataset.wrap, "text")));
+        document.querySelectorAll("[data-prefix]").forEach((b) => b.addEventListener("click", () => prefixLines(b.dataset.prefix)));
+        document.getElementById("link").addEventListener("click", () => replaceSelection("[", "](https://)", t("linkText")));
+
+        document.getElementById("download").addEventListener("click", () => {
+            const blob = new Blob([area.value], { type: "text/markdown;charset=utf-8" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "document.md";
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        });
+
+        const copyBtn = document.getElementById("copy");
+        copyBtn.addEventListener("click", async () => {
+            try {
+                await navigator.clipboard.writeText(preview.innerHTML);
+                copyBtn.textContent = t("copied");
+                setTimeout(() => { copyBtn.textContent = t("copy"); }, 1500);
+            } catch (e) { /* clipboard not available */ }
+        });
+
+        document.querySelectorAll(".tabs [data-view]").forEach((b) => b.addEventListener("click", () => {
+            document.getElementById("panes").dataset.view = b.dataset.view;
+            document.querySelectorAll(".tabs [data-view]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        }));
+
+        area.addEventListener("input", () => update());
+        area.addEventListener("keydown", (e) => {
+            if (e.key === "Tab") { e.preventDefault(); area.setRangeText("  ", area.selectionStart, area.selectionEnd, "end"); update(); }
+        });
+
+        area.value = Demo.load("markdown-text", SAMPLE);
+        update(false);
+    </script>
+</body>
+</html>
