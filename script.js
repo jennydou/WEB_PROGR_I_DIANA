@@ -361,6 +361,17 @@ function initContactForm() {
     const status = form.querySelector(".form-status");
     const button = form.querySelector('button[type="submit"]');
 
+    // Where FormSubmit redirects after a normal (non-AJAX) submit
+    const pageUrl = window.location.href.split("#")[0].split("?")[0];
+    const next = form.querySelector('input[name="_next"]');
+    if (next) next.value = pageUrl + "?sent=1#contact";
+
+    if (new URLSearchParams(window.location.search).get("sent") === "1") {
+        status.className = "form-status form-status--ok";
+        status.textContent = t("contact.ok");
+        history.replaceState(null, "", pageUrl + "#contact");
+    }
+
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
         if (!form.checkValidity()) {
@@ -392,8 +403,13 @@ function initContactForm() {
             status.classList.add("form-status--ok");
             status.textContent = t("contact.ok");
         } catch (err) {
+            // AJAX failed (e.g. form not activated yet, network/CORS issue):
+            // fall back to a normal form submit so FormSubmit can show its own page
+            // (activation notice / captcha) and then redirect back here.
             status.classList.add("form-status--error");
             status.textContent = t("contact.error");
+            HTMLFormElement.prototype.submit.call(form);
+            return;
         } finally {
             button.disabled = false;
             button.textContent = t("contact.send");
