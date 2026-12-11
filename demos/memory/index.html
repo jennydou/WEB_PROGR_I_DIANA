@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Memory game — Just Dou</title>
+    <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"))}catch(e){}</script>
+    <link rel="stylesheet" href="../../style.css">
+    <link rel="stylesheet" href="../demo.css">
+    <style>
+        .hud { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; color: var(--muted); }
+        .hud strong { color: var(--accent); font-family: var(--mono); }
+        .board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .card-btn { aspect-ratio: 1; padding: 0; border: none; background: none; cursor: pointer; perspective: 600px; }
+        .card-btn__inner { position: relative; display: block; width: 100%; height: 100%; transition: transform 0.4s; transform-style: preserve-3d; }
+        .card-btn.open .card-btn__inner, .card-btn.found .card-btn__inner { transform: rotateY(180deg); }
+        .card-btn__face { position: absolute; inset: 0; display: grid; place-content: center; border-radius: 12px; backface-visibility: hidden; font-size: clamp(1.4rem, 7vw, 2.4rem); }
+        .card-btn__back { background: linear-gradient(135deg, var(--accent), var(--accent-light)); color: var(--on-accent); font-family: var(--mono); font-size: 1.2rem; }
+        .card-btn__front { background: var(--surface-alt); border: 2px solid var(--border); transform: rotateY(180deg); }
+        .card-btn.found .card-btn__front { border-color: var(--green); background: var(--green-soft); }
+        .card-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 12px; }
+        .win { margin-top: 18px; padding: 14px 18px; border-radius: 12px; text-align: center; font-weight: 600; color: var(--green-text); background: var(--green-soft); }
+        .win[hidden] { display: none; }
+    </style>
+</head>
+<body>
+    <main>
+        <section class="demo">
+            <h1 data-i18n="title">Memory game</h1>
+            <p class="demo__intro" data-i18n="intro">Flip the cards and find all 8 pairs in as few moves as possible.</p>
+
+            <div class="hud">
+                <span><span data-i18n="moves">Moves:</span> <strong id="moves">0</strong></span>
+                <span><span data-i18n="time">Time:</span> <strong id="time">0:00</strong></span>
+                <span><span data-i18n="best">Best:</span> <strong id="best">—</strong></span>
+                <button type="button" class="link-btn" id="restart" data-i18n="restart">New game</button>
+            </div>
+
+            <div class="board" id="board"></div>
+            <p class="win" id="win" role="status" hidden></p>
+        </section>
+    </main>
+
+    <script src="../demo.js"></script>
+    <script>
+        "use strict";
+        const I18N = {
+            en: { title: "Memory game", intro: "Flip the cards and find all 8 pairs in as few moves as possible.", moves: "Moves:", time: "Time:", best: "Best:", restart: "New game", card: "Card", win: "You found all pairs in {m} moves and {t}! 🎉" },
+            lv: { title: "Atmiņas spēle", intro: "Apgriez kārtis un atrodi visus 8 pārus ar pēc iespējas mazāk gājieniem.", moves: "Gājieni:", time: "Laiks:", best: "Labākais:", restart: "Jauna spēle", card: "Kārts", win: "Tu atradi visus pārus ar {m} gājieniem, laiks {t}! 🎉" },
+            ru: { title: "Найди пару", intro: "Переворачивай карточки и найди все 8 пар за минимум ходов.", moves: "Ходы:", time: "Время:", best: "Рекорд:", restart: "Новая игра", card: "Карточка", win: "Все пары найдены за {m} ходов и {t}! 🎉" }
+        };
+        const ICONS = ["🐱", "🦐", "🐟", "🦀", "☕", "💻", "🚀", "🎧"];
+
+        const board = document.getElementById("board");
+        const winEl = document.getElementById("win");
+        let cards = [], open = [], found = 0, moves = 0, started = null, timer = null, lock = false;
+        let best = Demo.load("memory-best", null);
+
+        const t = Demo.init(I18N, () => { labelCards(); if (!winEl.hidden) showWin(); });
+
+        function shuffle(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        const fmt = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+        const elapsed = () => (started ? Math.floor((Date.now() - started) / 1000) : 0);
+
+        function labelCards() {
+            cards.forEach((c, i) => {
+                const state = c.classList.contains("open") || c.classList.contains("found") ? ": " + c.dataset.icon : "";
+                c.setAttribute("aria-label", t("card") + " " + (i + 1) + state);
+            });
+        }
+
+        function updateHud() {
+            document.getElementById("moves").textContent = moves;
+            document.getElementById("time").textContent = fmt(elapsed());
+            document.getElementById("best").textContent = best === null ? "—" : best;
+        }
+
+        function showWin() {
+            winEl.textContent = t("win").replace("{m}", moves).replace("{t}", fmt(lastTime));
+            winEl.hidden = false;
+        }
+
+        let lastTime = 0;
+
+        function newGame() {
+            clearInterval(timer);
+            timer = null; started = null; open = []; found = 0; moves = 0; lock = false;
+            winEl.hidden = true;
+            board.innerHTML = "";
+            cards = shuffle([...ICONS, ...ICONS]).map((icon) => {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "card-btn";
+                b.dataset.icon = icon;
+                b.innerHTML = '<span class="card-btn__inner"><span class="card-btn__face card-btn__back">&lt;/&gt;</span><span class="card-btn__face card-btn__front"></span></span>';
+                b.querySelector(".card-btn__front").textContent = icon;
+                b.addEventListener("click", () => flip(b));
+                board.append(b);
+                return b;
+            });
+            labelCards();
+            updateHud();
+        }
+
+        function flip(card) {
+            if (lock || card.classList.contains("open") || card.classList.contains("found")) return;
+            if (!started) {
+                started = Date.now();
+                timer = setInterval(updateHud, 1000);
+            }
+            card.classList.add("open");
+            open.push(card);
+            labelCards();
+            if (open.length < 2) return;
+
+            moves += 1;
+            updateHud();
+            const [a, b] = open;
+            if (a.dataset.icon === b.dataset.icon) {
+                a.classList.replace("open", "found");
+                b.classList.replace("open", "found");
+                open = [];
+                found += 1;
+                labelCards();
+                if (found === ICONS.length) finish();
+            } else {
+                lock = true;
+                setTimeout(() => {
+                    a.classList.remove("open");
+                    b.classList.remove("open");
+                    open = [];
+                    lock = false;
+                    labelCards();
+                }, 800);
+            }
+        }
+
+        function finish() {
+            lastTime = elapsed();
+            clearInterval(timer);
+            timer = null;
+            if (best === null || moves < best) {
+                best = moves;
+                Demo.save("memory-best", best);
+            }
+            updateHud();
+            showWin();
+        }
+
+        document.getElementById("restart").addEventListener("click", newGame);
+        newGame();
+    </script>
+</body>
+</html>

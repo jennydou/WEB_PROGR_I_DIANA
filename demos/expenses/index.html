@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Expense Tracker — Just Dou</title>
+    <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"))}catch(e){}</script>
+    <link rel="stylesheet" href="../../style.css">
+    <link rel="stylesheet" href="../demo.css">
+    <style>
+        .total { display: flex; justify-content: space-between; align-items: baseline; padding: 18px 20px; margin-bottom: 18px; border-radius: 12px; background: var(--accent-soft); }
+        .total strong { font-size: 1.8rem; color: var(--accent); font-family: var(--mono); }
+        .cats { display: grid; gap: 8px; margin-top: 22px; }
+        .cat { display: grid; grid-template-columns: 110px 1fr 80px; gap: 10px; align-items: center; font-size: 0.9rem; }
+        .cat .bar { height: 10px; }
+        .cat__sum { text-align: right; font-family: var(--mono); }
+        .item__cat { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: var(--level-bg); color: var(--level-text); white-space: nowrap; }
+        .item__sum { font-family: var(--mono); font-weight: 600; white-space: nowrap; }
+        .item__date { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+        @media (max-width: 480px) { .cat { grid-template-columns: 90px 1fr 70px; } .item__date { display: none; } }
+    </style>
+</head>
+<body>
+    <main>
+        <section class="demo">
+            <h1 data-i18n="title">Expense Tracker</h1>
+            <p class="demo__intro" data-i18n="intro">Track daily spending by category. Data is saved in your browser.</p>
+
+            <div class="total">
+                <span data-i18n="total">Total</span>
+                <strong id="total">0.00 €</strong>
+            </div>
+
+            <form class="row" id="exp-form" novalidate>
+                <label for="exp-name" class="visually-hidden" data-i18n="what">What</label>
+                <input type="text" id="exp-name" data-i18n-placeholder="whatPh" autocomplete="off" maxlength="80">
+                <label for="exp-sum" class="visually-hidden" data-i18n="sum">Amount</label>
+                <input type="number" id="exp-sum" min="0.01" step="0.01" placeholder="0.00" inputmode="decimal">
+                <label for="exp-cat" class="visually-hidden" data-i18n="category">Category</label>
+                <select id="exp-cat"></select>
+                <button type="submit" data-i18n="add">Add</button>
+            </form>
+            <p class="error" id="exp-error" role="alert"></p>
+
+            <h3 data-i18n="byCat">By category</h3>
+            <div class="cats" id="cats"></div>
+
+            <h3 data-i18n="history">History</h3>
+            <ul class="list" id="exp-list"></ul>
+            <p class="empty" id="exp-empty" data-i18n="empty">No expenses yet.</p>
+
+            <div class="foot">
+                <span></span>
+                <button type="button" class="link-btn" id="exp-clear" data-i18n="clear">Clear all</button>
+            </div>
+        </section>
+    </main>
+
+    <script src="../demo.js"></script>
+    <script>
+        "use strict";
+        const CATS = ["food", "transport", "home", "fun", "other"];
+        const I18N = {
+            en: { title: "Expense Tracker", intro: "Track daily spending by category. Data is saved in your browser.", total: "Total", what: "What", whatPh: "What did you buy?", sum: "Amount", category: "Category", add: "Add", byCat: "By category", history: "History", empty: "No expenses yet.", clear: "Clear all", confirm: "Delete all expenses?", errName: "Please enter what you spent on.", errSum: "Please enter an amount greater than 0.", del: "Delete", food: "Food", transport: "Transport", home: "Home", fun: "Fun", other: "Other" },
+            lv: { title: "Izdevumu uzskaite", intro: "Seko ikdienas tēriņiem pa kategorijām. Dati tiek saglabāti pārlūkā.", total: "Kopā", what: "Kas", whatPh: "Ko nopirki?", sum: "Summa", category: "Kategorija", add: "Pievienot", byCat: "Pa kategorijām", history: "Vēsture", empty: "Vēl nav izdevumu.", clear: "Dzēst visu", confirm: "Dzēst visus izdevumus?", errName: "Lūdzu, ieraksti, kam iztērēji.", errSum: "Lūdzu, ievadi summu, kas lielāka par 0.", del: "Dzēst", food: "Ēdiens", transport: "Transports", home: "Mājas", fun: "Izklaide", other: "Cits" },
+            ru: { title: "Учёт расходов", intro: "Следи за ежедневными тратами по категориям. Данные сохраняются в браузере.", total: "Итого", what: "Что", whatPh: "Что купил?", sum: "Сумма", category: "Категория", add: "Добавить", byCat: "По категориям", history: "История", empty: "Расходов пока нет.", clear: "Очистить всё", confirm: "Удалить все расходы?", errName: "Напиши, на что потратил.", errSum: "Введи сумму больше 0.", del: "Удалить", food: "Еда", transport: "Транспорт", home: "Дом", fun: "Развлечения", other: "Другое" }
+        };
+
+        const form = document.getElementById("exp-form");
+        const nameInput = document.getElementById("exp-name");
+        const sumInput = document.getElementById("exp-sum");
+        const catSelect = document.getElementById("exp-cat");
+        const error = document.getElementById("exp-error");
+
+        let items = Demo.load("expenses", []);
+        const t = Demo.init(I18N, () => { error.textContent = ""; render(); });
+
+        const money = (n) => new Intl.NumberFormat(Demo.lang, { style: "currency", currency: "EUR" }).format(n);
+
+        function renderSelect() {
+            const current = catSelect.value || "food";
+            catSelect.innerHTML = "";
+            CATS.forEach((c) => {
+                const o = document.createElement("option");
+                o.value = c;
+                o.textContent = t(c);
+                catSelect.append(o);
+            });
+            catSelect.value = current;
+        }
+
+        function render() {
+            renderSelect();
+            const total = items.reduce((s, x) => s + x.sum, 0);
+            document.getElementById("total").textContent = money(total);
+
+            const cats = document.getElementById("cats");
+            cats.innerHTML = "";
+            CATS.forEach((c) => {
+                const sum = items.filter((x) => x.cat === c).reduce((s, x) => s + x.sum, 0);
+                const row = document.createElement("div");
+                row.className = "cat";
+                const label = document.createElement("span");
+                label.textContent = t(c);
+                const bar = document.createElement("span");
+                bar.className = "bar";
+                const fill = document.createElement("span");
+                fill.style.width = (total ? (sum / total) * 100 : 0) + "%";
+                bar.append(fill);
+                const value = document.createElement("span");
+                value.className = "cat__sum";
+                value.textContent = money(sum);
+                row.append(label, bar, value);
+                cats.append(row);
+            });
+
+            const list = document.getElementById("exp-list");
+            list.innerHTML = "";
+            items.slice().reverse().forEach((x) => {
+                const li = document.createElement("li");
+                li.className = "item";
+                const name = document.createElement("span");
+                name.textContent = x.name;
+                const cat = document.createElement("span");
+                cat.className = "item__cat";
+                cat.textContent = t(x.cat);
+                const date = document.createElement("span");
+                date.className = "item__date";
+                date.textContent = new Date(x.date).toLocaleDateString(Demo.lang);
+                const sum = document.createElement("span");
+                sum.className = "item__sum";
+                sum.textContent = money(x.sum);
+                const del = document.createElement("button");
+                del.type = "button";
+                del.className = "del";
+                del.textContent = "✕";
+                del.setAttribute("aria-label", t("del"));
+                del.addEventListener("click", () => {
+                    items = items.filter((y) => y.id !== x.id);
+                    update();
+                });
+                li.append(name, cat, date, sum, del);
+                list.append(li);
+            });
+            document.getElementById("exp-empty").hidden = items.length > 0;
+        }
+
+        function update() { Demo.save("expenses", items); render(); }
+
+        form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const name = nameInput.value.trim();
+            const sum = Math.round(parseFloat(sumInput.value) * 100) / 100;
+            if (!name) { error.textContent = t("errName"); nameInput.focus(); return; }
+            if (!(sum > 0)) { error.textContent = t("errSum"); sumInput.focus(); return; }
+            error.textContent = "";
+            items.push({ id: Date.now(), name, sum, cat: catSelect.value, date: new Date().toISOString() });
+            nameInput.value = "";
+            sumInput.value = "";
+            nameInput.focus();
+            update();
+        });
+
+        document.getElementById("exp-clear").addEventListener("click", () => {
+            if (items.length && confirm(t("confirm"))) { items = []; update(); }
+        });
+
+        render();
+    </script>
+</body>
+</html>

@@ -670,12 +670,6 @@ tbody tr:hover {
     text-decoration: none;
 }
 
-.gh-icon {
-    width: 34px;
-    height: 34px;
-    fill: #ffffff;
-}
-
 .project__repo {
     font-family: var(--mono);
     font-size: 0.85rem;
@@ -994,4 +988,14 @@ footer .mono {
         font-size: 11px;
         color: #6b7a90;
     }
+}
+
+.project__icon {
+    display: inline-grid;
+    place-content: center;
+    width: 46px;
+    height: 46px;
+    font-size: 1.6rem;
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.08);
 }

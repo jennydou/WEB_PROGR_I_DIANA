@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Weather — Just Dou</title>
+    <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"))}catch(e){}</script>
+    <link rel="stylesheet" href="../../style.css">
+    <link rel="stylesheet" href="../demo.css">
+    <style>
+        .now { display: flex; align-items: center; gap: 18px; padding: 20px; margin-top: 18px; border-radius: 14px; background: var(--accent-soft); }
+        .now__icon { font-size: 3.4rem; line-height: 1; }
+        .now__temp { font-size: 2.6rem; font-weight: 800; color: var(--accent); line-height: 1; }
+        .now__city { font-weight: 700; color: var(--heading); }
+        .now__desc, .now__extra { color: var(--muted); font-size: 0.9rem; }
+        .days { display: grid; grid-template-columns: repeat(7, minmax(62px, 1fr)); gap: 6px; margin-top: 14px; overflow-x: auto; padding-bottom: 4px; }
+        .day { text-align: center; padding: 12px 6px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-alt); }
+        .day__name { font-size: 0.8rem; color: var(--muted); text-transform: capitalize; }
+        .day__icon { font-size: 1.6rem; margin: 4px 0; }
+        .day__t { font-family: var(--mono); font-size: 0.85rem; }
+        .day__t span { color: var(--muted); }
+        .quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+        .quick button { padding: 4px 12px; font: inherit; font-size: 0.85rem; color: var(--accent); background: var(--accent-soft); border: none; border-radius: 999px; cursor: pointer; }
+        .loading { color: var(--muted); margin-top: 16px; }
+    </style>
+</head>
+<body>
+    <main>
+        <section class="demo">
+            <h1 data-i18n="title">Weather</h1>
+            <p class="demo__intro" data-i18n="intro">Live weather and a 7-day forecast for any city (data: Open-Meteo).</p>
+
+            <form class="row" id="w-form" novalidate>
+                <label for="w-city" class="visually-hidden" data-i18n="city">City</label>
+                <input type="text" id="w-city" data-i18n-placeholder="cityPh" autocomplete="off" maxlength="60">
+                <button type="submit" data-i18n="search">Search</button>
+            </form>
+            <div class="quick" id="quick"></div>
+            <p class="error" id="w-error" role="alert"></p>
+
+            <div id="w-result" aria-live="polite"></div>
+        </section>
+    </main>
+
+    <script src="../demo.js"></script>
+    <script>
+        "use strict";
+        const I18N = {
+            en: { title: "Weather", intro: "Live weather and a 7-day forecast for any city (data: Open-Meteo).", city: "City", cityPh: "Enter a city, e.g. Riga", search: "Search", loading: "Loading…", errEmpty: "Please enter a city name.", errNotFound: "City not found. Check the spelling.", errNet: "Could not load the weather. Check your connection and try again.", wind: "Wind", humidity: "Humidity", feels: "Feels like", kmh: "km/h",
+                  c0: "Clear sky", c1: "Mostly clear", c2: "Partly cloudy", c3: "Overcast", c45: "Fog", c51: "Drizzle", c61: "Rain", c66: "Freezing rain", c71: "Snow", c77: "Snow grains", c80: "Rain showers", c85: "Snow showers", c95: "Thunderstorm" },
+            lv: { title: "Laikapstākļi", intro: "Pašreizējie laikapstākļi un 7 dienu prognoze jebkurai pilsētai (dati: Open-Meteo).", city: "Pilsēta", cityPh: "Ievadi pilsētu, piem. Rīga", search: "Meklēt", loading: "Ielādē…", errEmpty: "Lūdzu, ievadi pilsētas nosaukumu.", errNotFound: "Pilsēta nav atrasta. Pārbaudi nosaukumu.", errNet: "Neizdevās ielādēt laikapstākļus. Pārbaudi savienojumu un mēģini vēlreiz.", wind: "Vējš", humidity: "Mitrums", feels: "Jūtas kā", kmh: "km/h",
+                  c0: "Skaidrs", c1: "Pārsvarā skaidrs", c2: "Mainīgs mākoņu daudzums", c3: "Apmācies", c45: "Migla", c51: "Smidzina", c61: "Lietus", c66: "Salstošs lietus", c71: "Sniegs", c77: "Sniega graudi", c80: "Lietusgāzes", c85: "Sniegputenis", c95: "Pērkona negaiss" },
+            ru: { title: "Погода", intro: "Текущая погода и прогноз на 7 дней для любого города (данные: Open-Meteo).", city: "Город", cityPh: "Введи город, например Рига", search: "Найти", loading: "Загрузка…", errEmpty: "Введи название города.", errNotFound: "Город не найден. Проверь написание.", errNet: "Не удалось загрузить погоду. Проверь подключение и попробуй ещё раз.", wind: "Ветер", humidity: "Влажность", feels: "Ощущается как", kmh: "км/ч",
+                  c0: "Ясно", c1: "Преимущественно ясно", c2: "Переменная облачность", c3: "Пасмурно", c45: "Туман", c51: "Морось", c61: "Дождь", c66: "Ледяной дождь", c71: "Снег", c77: "Снежная крупа", c80: "Ливень", c85: "Снегопад", c95: "Гроза" }
+        };
+        const QUICK = { en: ["Riga", "London", "Tokyo", "New York"], lv: ["Rīga", "Liepāja", "Londona", "Tokija"], ru: ["Рига", "Москва", "Лондон", "Токио"] };
+
+        const form = document.getElementById("w-form");
+        const input = document.getElementById("w-city");
+        const error = document.getElementById("w-error");
+        const result = document.getElementById("w-result");
+        let last = null;   // last loaded data, re-rendered on language change
+        let requestId = 0;
+
+        const t = Demo.init(I18N, () => { renderQuick(); if (last) render(last); });
+
+        // WMO weather codes -> [translation key, icon]
+        function describe(code) {
+            if (code === 0) return ["c0", "☀️"];
+            if (code === 1) return ["c1", "🌤️"];
+            if (code === 2) return ["c2", "⛅"];
+            if (code === 3) return ["c3", "☁️"];
+            if (code === 45 || code === 48) return ["c45", "🌫️"];
+            if (code >= 51 && code <= 57) return ["c51", "🌦️"];
+            if (code === 66 || code === 67) return ["c66", "🌧️"];
+            if (code >= 61 && code <= 65) return ["c61", "🌧️"];
+            if (code >= 71 && code <= 75) return ["c71", "🌨️"];
+            if (code === 77) return ["c77", "🌨️"];
+            if (code >= 80 && code <= 82) return ["c80", "🌦️"];
+            if (code === 85 || code === 86) return ["c85", "❄️"];
+            if (code >= 95) return ["c95", "⛈️"];
+            return ["c3", "☁️"];
+        }
+
+        function renderQuick() {
+            const box = document.getElementById("quick");
+            box.innerHTML = "";
+            QUICK[Demo.lang].forEach((city) => {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.textContent = city;
+                b.addEventListener("click", () => { input.value = city; load(city); });
+                box.append(b);
+            });
+        }
+
+        function el(tag, cls, text) {
+            const e = document.createElement(tag);
+            if (cls) e.className = cls;
+            if (text !== undefined) e.textContent = text;
+            return e;
+        }
+
+        function render(data) {
+            const { place, w } = data;
+            const [key, icon] = describe(w.current.weather_code);
+            result.innerHTML = "";
+
+            const now = el("div", "now");
+            now.append(el("div", "now__icon", icon));
+            const info = el("div");
+            info.append(
+                el("div", "now__city", [place.name, place.country].filter(Boolean).join(", ")),
+                el("div", "now__temp", Math.round(w.current.temperature_2m) + "°C"),
+                el("div", "now__desc", t(key) + " · " + t("feels") + " " + Math.round(w.current.apparent_temperature) + "°"),
+                el("div", "now__extra", t("wind") + ": " + Math.round(w.current.wind_speed_10m) + " " + t("kmh") + " · " + t("humidity") + ": " + w.current.relative_humidity_2m + "%")
+            );
+            now.append(info);
+
+            const days = el("div", "days");
+            w.daily.time.forEach((d, i) => {
+                const day = el("div", "day");
+                const name = new Date(d + "T12:00:00").toLocaleDateString(Demo.lang, { weekday: "short" });
+                const temps = el("div", "day__t", Math.round(w.daily.temperature_2m_max[i]) + "° ");
+                temps.append(el("span", "", Math.round(w.daily.temperature_2m_min[i]) + "°"));
+                day.append(el("div", "day__name", name), el("div", "day__icon", describe(w.daily.weather_code[i])[1]), temps);
+                days.append(day);
+            });
+
+            result.append(now, days);
+        }
+
+        async function load(city) {
+            const id = ++requestId;
+            error.textContent = "";
+            result.innerHTML = "";
+            result.append(el("p", "loading", t("loading")));
+            try {
+                const geoUrl = "https://geocoding-api.open-meteo.com/v1/search?count=1&format=json&language=" + Demo.lang + "&name=" + encodeURIComponent(city);
+                const geo = await fetch(geoUrl).then((r) => { if (!r.ok) throw new Error("net"); return r.json(); });
+                if (id !== requestId) return;
+                if (!geo.results || !geo.results.length) {
+                    result.innerHTML = "";
+                    error.textContent = t("errNotFound");
+                    return;
+                }
+                const place = geo.results[0];
+                const wUrl = "https://api.open-meteo.com/v1/forecast?latitude=" + place.latitude + "&longitude=" + place.longitude +
+                    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code" +
+                    "&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto";
+                const w = await fetch(wUrl).then((r) => { if (!r.ok) throw new Error("net"); return r.json(); });
+                if (id !== requestId) return;
+                last = { place, w };
+                Demo.save("weather-city", city);
+                render(last);
+            } catch (e) {
+                if (id !== requestId) return;
+                result.innerHTML = "";
+                error.textContent = t("errNet");
+            }
+        }
+
+        form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const city = input.value.trim();
+            if (!city) { error.textContent = t("errEmpty"); input.focus(); return; }
+            load(city);
+        });
+
+        renderQuick();
+        const saved = Demo.load("weather-city", "Riga");
+        input.value = saved;
+        load(saved);
+    </script>
+</body>
+</html>

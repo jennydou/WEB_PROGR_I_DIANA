@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pomodoro — Just Dou</title>
+    <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"))}catch(e){}</script>
+    <link rel="stylesheet" href="../../style.css">
+    <link rel="stylesheet" href="../demo.css">
+    <style>
+        .demo { text-align: center; }
+        .modes { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--surface-alt); border: 1px solid var(--border); }
+        .modes button { padding: 8px 16px; font: inherit; font-size: 0.9rem; font-weight: 600; color: var(--muted); background: none; border: none; border-radius: 999px; cursor: pointer; }
+        .modes button[aria-pressed="true"] { color: var(--on-accent); background: var(--accent); }
+        .ring { position: relative; width: 240px; height: 240px; margin: 28px auto 20px; }
+        .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+        .ring circle { fill: none; stroke-width: 10; }
+        .ring .track { stroke: var(--bar-bg); }
+        .ring .progress { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset 0.5s linear; }
+        .ring__time { position: absolute; inset: 0; display: grid; place-content: center; font-family: var(--mono); font-size: 3rem; font-weight: 600; color: var(--heading); }
+        .ring__label { font-family: "Inter", sans-serif; font-size: 0.9rem; font-weight: 500; color: var(--muted); }
+        .buttons { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+        .stats { margin-top: 22px; color: var(--muted); }
+        .stats strong { color: var(--accent); }
+    </style>
+</head>
+<body>
+    <main>
+        <section class="demo">
+            <h1 data-i18n="title">Pomodoro timer</h1>
+            <p class="demo__intro" data-i18n="intro">Work in focused 25-minute sessions with short breaks in between.</p>
+
+            <div class="modes" role="group" id="modes">
+                <button type="button" data-mode="work" data-i18n="work">Focus</button>
+                <button type="button" data-mode="short" data-i18n="short">Short break</button>
+                <button type="button" data-mode="long" data-i18n="long">Long break</button>
+            </div>
+
+            <div class="ring">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                    <circle class="track" cx="60" cy="60" r="54"></circle>
+                    <circle class="progress" id="progress" cx="60" cy="60" r="54"></circle>
+                </svg>
+                <div class="ring__time"><span id="time" role="timer">25:00</span><span class="ring__label" id="label"></span></div>
+            </div>
+
+            <div class="buttons">
+                <button type="button" class="btn-plain" id="start" data-i18n="start">Start</button>
+                <button type="button" class="btn-plain btn-plain--ghost" id="reset" data-i18n="reset">Reset</button>
+            </div>
+
+            <p class="stats"><span data-i18n="done">Sessions completed today:</span> <strong id="count">0</strong></p>
+        </section>
+    </main>
+
+    <script src="../demo.js"></script>
+    <script>
+        "use strict";
+        const I18N = {
+            en: { title: "Pomodoro timer", intro: "Work in focused 25-minute sessions with short breaks in between.", work: "Focus", short: "Short break", long: "Long break", start: "Start", pause: "Pause", reset: "Reset", done: "Sessions completed today:", timeUp: "Time is up!" },
+            lv: { title: "Pomodoro taimeris", intro: "Strādā koncentrētās 25 minūšu sesijās ar īsiem pārtraukumiem.", work: "Fokuss", short: "Īss pārtraukums", long: "Garš pārtraukums", start: "Sākt", pause: "Pauze", reset: "Atiestatīt", done: "Šodien pabeigtas sesijas:", timeUp: "Laiks beidzies!" },
+            ru: { title: "Pomodoro-таймер", intro: "Работай сфокусированными сессиями по 25 минут с короткими перерывами.", work: "Фокус", short: "Короткий перерыв", long: "Длинный перерыв", start: "Старт", pause: "Пауза", reset: "Сброс", done: "Сессий завершено сегодня:", timeUp: "Время вышло!" }
+        };
+        const DURATION = { work: 25 * 60, short: 5 * 60, long: 15 * 60 };
+
+        const timeEl = document.getElementById("time");
+        const labelEl = document.getElementById("label");
+        const startBtn = document.getElementById("start");
+        const progress = document.getElementById("progress");
+        const CIRC = 2 * Math.PI * 54;
+        progress.style.strokeDasharray = CIRC;
+
+        let mode = "work";
+        let endAt = null;        // timestamp when running
+        let left = DURATION.work; // seconds left when paused
+        let timer = null;
+
+        const today = new Date().toDateString();
+        let stats = Demo.load("pomodoro-stats", { day: today, count: 0 });
+        if (stats.day !== today) stats = { day: today, count: 0 };
+
+        const t = Demo.init(I18N, render);
+
+        function remaining() {
+            return endAt ? Math.max(0, Math.round((endAt - Date.now()) / 1000)) : left;
+        }
+
+        function format(s) {
+            return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+        }
+
+        function render() {
+            const s = remaining();
+            timeEl.textContent = format(s);
+            labelEl.textContent = t(mode);
+            progress.style.strokeDashoffset = CIRC * (1 - s / DURATION[mode]);
+            startBtn.textContent = endAt ? t("pause") : t("start");
+            document.querySelectorAll("#modes button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+            document.getElementById("count").textContent = stats.count;
+            document.title = (endAt ? format(s) + " · " : "") + t("title") + " — Just Dou";
+        }
+
+        function beep() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                [0, 0.3, 0.6].forEach((delay) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.frequency.value = 880;
+                    gain.gain.setValueAtTime(0.2, ctx.currentTime + delay);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.25);
+                    osc.connect(gain).connect(ctx.destination);
+                    osc.start(ctx.currentTime + delay);
+                    osc.stop(ctx.currentTime + delay + 0.25);
+                });
+            } catch (e) { /* audio not available */ }
+        }
+
+        function tick() {
+            if (remaining() > 0) { render(); return; }
+            stop();
+            beep();
+            if (mode === "work") {
+                stats.count += 1;
+                Demo.save("pomodoro-stats", stats);
+                setMode(stats.count % 4 === 0 ? "long" : "short");
+            } else {
+                setMode("work");
+            }
+            labelEl.textContent = t("timeUp");
+        }
+
+        function start() {
+            endAt = Date.now() + left * 1000;
+            timer = setInterval(tick, 250);
+            render();
+        }
+
+        function stop() {
+            left = remaining();
+            endAt = null;
+            clearInterval(timer);
+            timer = null;
+            render();
+        }
+
+        function setMode(next) {
+            stop();
+            mode = next;
+            left = DURATION[mode];
+            render();
+        }
+
+        startBtn.addEventListener("click", () => (endAt ? stop() : start()));
+        document.getElementById("reset").addEventListener("click", () => setMode(mode));
+        document.querySelectorAll("#modes button").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
+
+        render();
+    </script>
+</body>
+</html>
